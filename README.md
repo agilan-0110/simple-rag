@@ -92,7 +92,7 @@ simple-rag/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/simple-rag.git
+git clone https://github.com/agilan-0110/simple-rag.git
 cd simple-rag
 ```
 
