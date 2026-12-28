@@ -1,4 +1,4 @@
-
+from reranker import rerank_documents
 from retrieval import retrieve_documents
 from bm25_search import build_bm25_index, bm25_retrieve
 
@@ -81,23 +81,22 @@ def reciprocal_rank_fusion(
     return results
 
 
+
 def hybrid_retrieve(query, top_k=5):
 
-    if not query.strip():
+    if not query.strip() or top_k <= 0:
         return []
 
     bm25, indexed_documents = get_bm25_index()
 
-    # Retrieve more candidates than the final requested number.
+    # Retrieve more candidates than we finally need
     candidate_k = max(top_k * 4, 10)
 
-    # Stage 1: Vector search
     vector_results = retrieve_documents(
         query,
         top_k=candidate_k
     )
 
-    # Stage 2: BM25 search
     keyword_results = bm25_retrieve(
         query,
         bm25,
@@ -105,32 +104,18 @@ def hybrid_retrieve(query, top_k=5):
         top_k=candidate_k
     )
 
-    # Stage 3: Combine rankings
-    results = reciprocal_rank_fusion(
+    # Combine both retrieval rankings
+    hybrid_results = reciprocal_rank_fusion(
         vector_results,
         keyword_results,
+        top_k=candidate_k
+    )
+
+    # Rerank candidates using Cross-Encoder
+    final_results = rerank_documents(
+        query,
+        hybrid_results,
         top_k=top_k
     )
 
-    return results
-
-
-if __name__ == "__main__":
-
-    while True:
-
-        query = input("\nEnter query (or exit): ").strip()
-
-        if query.lower() == "exit":
-            break
-
-        results = hybrid_retrieve(query, top_k=5)
-
-        for i, doc in enumerate(results, start=1):
-
-            print(f"\nResult {i}")
-            print("RRF Score:", doc["rrf_score"])
-            print("Source:", doc["metadata"].get("source"))
-            print("Page:", doc["metadata"].get("page"))
-            print("Content:", doc["text"])
-            print("-" * 60)
+    return final_results
